@@ -4,15 +4,18 @@ using UnityEngine.SceneManagement;
 
 public class Scr_PlayerStateManager : MonoBehaviour
 {
-    private Scr_PlayerBaseState currentState;
+    private Scr_PlayerBaseState _currentState;
 
     public PlayerVariables pVariables;
     public Scr_PlayerJump _playerJump;
     public Scr_PlayerDash _playerDash;
+    public Scr_PlayerWall _playerWall;
+    public Scr_PlayerMovement _playerMovement;
 
     public static Scr_PlayerStateManager _instance;
 
     public Scr_PlayerIdleState IdleState = new Scr_PlayerIdleState();
+    public Scr_PlayerIdle2State Idle2State = new Scr_PlayerIdle2State();
     public Scr_PlayerWalkState WalkState = new Scr_PlayerWalkState();
     public Scr_PlayerJumpState JumpState = new Scr_PlayerJumpState();
     public Scr_PlayerFallState FallState = new Scr_PlayerFallState();
@@ -20,6 +23,7 @@ public class Scr_PlayerStateManager : MonoBehaviour
     public Scr_PlayerAttacking AttackingState = new Scr_PlayerAttacking();
     public Scr_PlayerDashState DashState = new Scr_PlayerDashState();
     public Scr_PlayerWallSlideState WallSlideState = new Scr_PlayerWallSlideState();
+    public Scr_PlayerItem ItemState = new Scr_PlayerItem();
 
     public Vector2 _startScenePosition;
 
@@ -33,6 +37,7 @@ public class Scr_PlayerStateManager : MonoBehaviour
     [SerializeField] Transform _wallCheckPos;
     [SerializeField] Transform _lastFootPos;
     [SerializeField] Transform _hitBoxPivot;
+    [SerializeField] public Transform _ItemPos;
 
     #region Move
 
@@ -47,7 +52,7 @@ public class Scr_PlayerStateManager : MonoBehaviour
     #region Wall
 
     public bool IsOnWall;
-    private Vector2 wallCheckDistance = new Vector2(.12f, .2f);
+    [SerializeField] Vector2 wallCheckDistance;
 
     #endregion
 
@@ -67,6 +72,7 @@ public class Scr_PlayerStateManager : MonoBehaviour
     public bool _knockbackTrigger;
     public bool _knockbackStun;
     public Collider2D _enemyHit;
+    private float enemyPos;
 
     [SerializeField] float _knockbackForceX;
     [SerializeField] float _knockbackForceY;
@@ -91,27 +97,29 @@ public class Scr_PlayerStateManager : MonoBehaviour
     {
         SceneManager.sceneLoaded += OnSceneLoad;
 
-        currentState = IdleState;
+        _currentState = IdleState;
 
         _hud = GameObject.Find("Hud");
         _hpTransform = GameObject.Find("HealthBar").GetComponent<RectTransform>();
         _hpMinTransform = GameObject.Find("Anchor").transform;
 
-        currentState.EnterState(this);
+        _currentState.EnterState(this);
     }
 
     void Update()
     {
-        currentState.UpdateState(this);
+        _currentState.UpdateState(this);
 
         pVariables.gameTime += Time.deltaTime;
 
-        IsOnWall = Physics2D.OverlapBox(_wallCheckPos.position, wallCheckDistance, 0, pVariables.floorLayer)
-        && !IsOnFloor && pVariables.rig.linearVelocity.y <= 0;
+        if (_playerWall.isActiveAndEnabled) {
+            IsOnWall = Physics2D.OverlapBox(_wallCheckPos.position, wallCheckDistance, 0, pVariables.floorLayer)
+            && !IsOnFloor && pVariables.rig.linearVelocity.y <= 0;
+        }
 
         IsOnFloor = Physics2D.OverlapBox(_footPos.position, _playerJump._footArea, 0, pVariables.floorLayer);
 
-        LastFloor();
+        //LastFloor();
 
         if (_knockbackTrigger) { Knockback(); }
 
@@ -122,28 +130,39 @@ public class Scr_PlayerStateManager : MonoBehaviour
 
         Life();
 
-        if (Input.GetKeyDown(KeyCode.N))
-        {
-            Time.timeScale = 0.33f;
-        }
-        else if (Input.GetKeyDown(KeyCode.M))
-        {
-            Time.timeScale = 1f;
-        }
+        #region Time Scale
 
-        if (Input.GetKeyDown(KeyCode.J))
-        {
-            Application.targetFrameRate = 10;
-        }
-        else if (Input.GetKeyDown(KeyCode.K))
-        {
-            Application.targetFrameRate = 60;
-        }
+            if (Input.GetKeyDown(KeyCode.N))
+            {
+                Time.timeScale = 0.33f;
+            }
+            else if (Input.GetKeyDown(KeyCode.M))
+            {
+                Time.timeScale = 1f;
+            }
+            else if (Input.GetKeyDown(KeyCode.T))
+            {
+                Time.timeScale = 2f;
+            }
+
+            if (Input.GetKeyDown(KeyCode.J))
+            {
+                Application.targetFrameRate = 10;
+            }
+            else if (Input.GetKeyDown(KeyCode.K))
+            {
+                Application.targetFrameRate = 60;
+            }
+
+        #endregion
     }
 
     public void Knockback()
     {
-        float enemyPos = gameObject.transform.position.x - _enemyHit.transform.position.x;
+        if (_enemyHit != null)
+        {
+            enemyPos = gameObject.transform.position.x - _enemyHit.transform.position.x;
+        }
 
         if (_knockbackTimeCounter > 0)
         {
@@ -171,9 +190,10 @@ public class Scr_PlayerStateManager : MonoBehaviour
 
     public void SwitchState(Scr_PlayerBaseState state)
     {
-        currentState = state;
+        _currentState = state;
         state.EnterState(this);
-        //Debug.Log(currentState);
+
+        //Debug.Log(_currentState);
     }
 
     public void OnSceneLoad(Scene scene, LoadSceneMode loadSceneMode)
@@ -184,7 +204,7 @@ public class Scr_PlayerStateManager : MonoBehaviour
 
     private void OnBecameInvisible()
     {
-        transform.position = _lastFloorPos;
+        //transform.position = _lastFloorPos;
     }
 
     void LastFloor()
@@ -193,6 +213,13 @@ public class Scr_PlayerStateManager : MonoBehaviour
         {
             _lastFloorPos = this.transform.position;
         }
+    }
+
+    void ResetItemState()
+    {
+        pVariables._canWalk = true;
+        pVariables._canChangeDirection = true;
+        SwitchState(IdleState);
     }
 
     void OnDrawGizmos()

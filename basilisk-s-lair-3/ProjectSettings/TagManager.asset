@@ -9,6 +9,11 @@ TagManager:
   - Exit
   - Guarda
   - SceneManager
+  - CameraRatio
+  - CrossFade
+  - SwitchArea
+  - Chest
+  - Candlestick
   layers:
   - Default
   - TransparentFX
@@ -19,7 +24,7 @@ TagManager:
   - Player
   - Enemy
   - Post Processing
-  - 
+  - Interactable
   - 
   - 
   - 

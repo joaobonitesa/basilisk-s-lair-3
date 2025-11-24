@@ -13,9 +13,9 @@ public class Scr_PlayerJumpState : Scr_PlayerBaseState
 
         if (Input.GetKeyDown(KeyCode.Z) || Input.GetButtonDown("Jump")) { player.SwitchState(player.DoubleJumpState); }
 
-        if (player.pVariables.rig.linearVelocity.y < 0) { player.SwitchState(player.FallState); }
+        if (player.pVariables.rig.linearVelocityY < 0 && !player.pVariables._isJumping) { player.SwitchState(player.FallState); }
 
-        if (player.pVariables.isAttacking) { player.SwitchState(player.AttackingState); }
+        if (player.pVariables._isAttacking) { player.SwitchState(player.AttackingState); }
 
         if (player.pVariables._isDashing) { player.SwitchState(player.DashState); }
 
